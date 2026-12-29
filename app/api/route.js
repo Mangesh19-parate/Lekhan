@@ -1,6 +1,6 @@
 import { preview } from "../../lib/preview.js";
 import mongoose from "mongoose";
-import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -8,7 +8,7 @@ import catalog from "../../lib/catalog.json";
 import { generate } from "../../lib/doc.js";
 import { check } from "../../lib/forms.js";
 export const runtime = "nodejs";
-const hash = (x) => createHash("sha256").update(x).digest("hex");
+import { connect, hash, validateSession } from "../../lib/db.js";
 const token = () => randomBytes(32).toString("hex");
 const derive = (password, salt) => promisify(scrypt)(password, salt, 64);
 const json = (data, status = 200) =>
@@ -21,24 +21,6 @@ const oid = (id) =>
   typeof id === "string" && /^[a-f0-9]{24}$/.test(id)
     ? new mongoose.Types.ObjectId(id)
     : null;
-async function connect() {
-  if (!process.env.MONGODB_URI) throw Error("Configure MONGODB_URI");
-  await mongoose.connect(process.env.MONGODB_URI, {
-    serverSelectionTimeoutMS: 4000,
-  });
-  const db = mongoose.connection.db;
-  const users = db.collection("users"),
-    sessions = db.collection("sessions"),
-    files = db.collection("records"),
-    limits = db.collection("limits");
-  await Promise.all([
-    users.createIndex({ email: 1 }, { unique: true }),
-    sessions.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
-    limits.createIndex({ expires: 1 }, { expireAfterSeconds: 0 }),
-    files.createIndex({ owner: 1, updated: -1 }),
-  ]);
-  return { users, sessions, files, limits };
-}
 export async function POST(req) {
   if (
     !req.headers.get("content-type")?.startsWith("application/json") ||
@@ -93,6 +75,11 @@ export async function POST(req) {
           passwordHash = (await derive(password, salt)).toString("hex");
         user = { name, email, salt, passwordHash, created: new Date() };
         await users.insertOne(user);
+        // Registration never authenticates the caller, including a stale signed-in tab.
+        if (cookie) await sessions.deleteOne({ _id: key });
+        const result = json({ registered: true }, 201);
+        if (cookie) result.cookies.delete("lekhan");
+        return result;
       } else {
         const digest = await derive(password, user?.salt || token());
         if (
@@ -118,11 +105,9 @@ export async function POST(req) {
       });
       return res;
     }
-    const session = await sessions.findOne({
-      _id: key,
-      expires: { $gt: new Date() },
-    });
+    const session = await validateSession(cookie);
     if (!session) return fail("Please sign in.", 401);
+    if (action === "session") return json({ ok: true });
     const owner = session.owner;
     if (action === "home") {
       const user = await users.findOne({ _id: owner });
@@ -214,6 +199,11 @@ export async function POST(req) {
     return json({ id: inserted.insertedId });
   } catch (e) {
     if (e.code === 11000) return fail("Already registered.");
+    console.error("lekhan_api_failure", {
+      name: e?.name,
+      code: e?.code,
+      configured: Boolean(process.env.MONGODB_URI),
+    });
     return fail("Database unavailable. Check MongoDB and retry.", 503);
   }
 }
