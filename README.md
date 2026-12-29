@@ -1,4 +1,31 @@
-# Lekhan V2 · Office draft layouts
+# Lekhan V3 · Sign-in and Aadhaar Print Studio
+
+This is a complete source ZIP based on Lekhan-V2-NextJS.zip. Existing template files are unchanged. Preserve your environment settings and any edits made since V2. No database reset is needed.
+
+## What changed
+
+1. Register creates the account and returns HTTP 201. It clears a previous session in the same browser and does not issue a session. Enter your password on the sign-in screen. Successful login issues the session. Email verification is outside this change.
+2. Use the new dashboard button **Aadhaar Print Studio** or open /aadhaar-print after signing in. Direct signed-out access redirects to sign-in.
+3. Choose four front/back pairs or two pairs above two letters. Use a separate slot for each side. For two sides on a single scan, select the same file twice and crop each part. For a PDF select the page you need. Enter the local PDF password if prompted. Rotate, crop or keep the full image and approve with Use scan. Review sensitive text and QR codes manually. The app does not verify ownership or match identities.
+4. Up and down arrows move the person, including both sides, between compatible slots. A filled page opens another blank page automatically. Empty pages are omitted, blank positions stay blank and a missing side blocks export. Switching layouts requires confirmation if it removes positions 3 and 4. Review and check the consent box before Print or Download PDF.
+5. Select Legal paper, 8.5 × 14 in, portrait, actual size, no browser headers or extra margins. Verify a single physical test sheet and its codes before printing a batch. If your browser changes the scale use Download PDF and print that PDF at actual size.
+
+## Privacy and limits
+
+- Use only authorised copies. All scan editing, local PDF unlock and generation run in the browser. No new scan collection or uploaded file API is used. The app loads its PDF libraries from the same origin. Scans are not added to document history. The existing login, drafts and Word history still require MongoDB.
+- Clear all or leave the page to discard the working set. A downloaded PDF is an unencrypted copy. A printer queue, downloads, screenshots and browser/OS memory are outside the app's control. Secure or remove output files after use. Do not enable session-replay recordings on this page.
+- JPG, PNG, WebP and PDF. Up to 16 MiB per input, 36 MP per decoded image, 10 sheets and 64 MiB of processed images per batch. Use smaller batches on phones. Password-protected PDFs supported by PDF.js can be unlocked. Unsupported encryption and damaged input require a new export. The print PDF uses raster copies, not original digital signatures. Resolution warnings are estimates, not a QR guarantee.
+
+## Vercel and local setup
+
+Use Node.js 24 (tested with 24.24.0), Next.js preset, npm ci and **npm run build**. The prebuild step copies the locally installed PDF.js module, worker, fonts and support files into public/lekhan-pdf. Do not override the command with next build alone. Use the same server-side MONGODB_URI as the working deployment and COOKIE_SECURE=true for HTTPS. Verify Atlas network access and permissions. The safe error log shows the error type, code and whether a URI is configured without logging the connection string. A deployed 503 needs the actual Vercel/Atlas configuration checked. This ZIP does not change the hosted site.
+
+The new print feature needs no LibreOffice. The older Word-to-PDF preview remains a separate LibreOffice-dependent feature. To upgrade an existing working copy run npm.cmd ci again after replacing package files. For local HTTP keep COOKIE_SECURE=false in .env.local only.
+
+## Additional browser test
+
+Run npm.cmd run test:print in a separate terminal after starting the app and installing Chromium as described below. Set BASE to the test server. Use only an isolated database. Fixtures use a synthetic QR check image and a two-page test PDF whose test password is demo. Network assertions cover the upload/edit/export portion of the workflow. The initial and final 401 responses represent expected anonymous session checks.
+
 
 Next.js App Router with JavaScript, React, MongoDB via Mongoose and editable Word output. The app loads 75 document-language variants (36 Marathi, 31 English, 8 Hindi).
 
@@ -7,7 +34,7 @@ Next.js App Router with JavaScript, React, MongoDB via Mongoose and editable Wor
 1. Extract this ZIP to a new folder. Keep the previous installation intact.
 2. Install Node.js 24 with npm. Start MongoDB locally on port 27017 or configure a private database. Use a new database to test this version. No PostgreSQL import is bundled.
 3. For the default local database, double-click START-WINDOWS.cmd. It copies .env.example if .env.local is missing, installs locked packages, builds and starts the app. Internet is needed for the first install. For a different database, copy .env.example to .env.local and set MONGODB_URI before starting.
-4. Open http://127.0.0.1:3000 and register. Keep the terminal open. After the initial build, run npm.cmd start -- -H 127.0.0.1 from the extracted directory.
+4. Open http://127.0.0.1:3000, register, then sign in. Keep the terminal open. After the initial build, run npm.cmd start -- -H 127.0.0.1 from the extracted directory.
 5. Install a licensed copy of Kruti Dev 010 on the computer running Word and on the preview server. The font was supplied in the original project under backend/fonts/Kruti_Dev_010_Regular.ttf and is excluded from this distribution. Restart Word after installing it. The alternative Unicode setting uses a Devanagari font.
 6. The PDF preview requires LibreOffice on the server. Configure SOFFICE_PATH in .env.local as shown in .env.example and restart. DOCX download is independent of LibreOffice.
 
