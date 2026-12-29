@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
-    "start": "next start"
+    "start": "next start",
+    "predev": "node scripts/pdf-assets.mjs",
+    "prebuild": "node scripts/pdf-assets.mjs",
+    "test:print": "node tests/print.js"
   },
   "dependencies": {
     "@kovapdf/krutidev-unicode": "^1.0.1",
@@ -15,9 +18,12 @@
     "docxtemplater": "^3.72.0",
     "mongoose": "^9.13.6",
     "next": "^16.5.3",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "pizzip": "^3.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-easy-crop": "^6.3.0",
     "react-hook-form": "^7.94.0",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"
