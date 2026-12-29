@@ -40,7 +40,19 @@ try {
   await fill("confirm", pw);
   await snap("01-create");
   await click("Create account →");
-  await click("Sign out");
+  await p.getByRole("status").waitFor();
+  assert.equal(
+    (await p.context().cookies()).some((c) => c.name === "lekhan"),
+    false,
+  );
+  assert.equal(await p.locator('[name="password"]').inputValue(), "");
+  assert.equal(
+    (
+      await p.request.post(base + "/api", { data: { action: "home" } })
+    ).status(),
+    401,
+  );
+  await snap("01b-registration-no-session");
   await fill("email", email);
   await fill("password", pw);
   await snap("02-login");
@@ -215,6 +227,13 @@ try {
         password: pw,
         name: "Other Demo",
       })
+    ).status(),
+    201,
+  );
+  assert.equal((await request({ action: "home" })).status(), 401);
+  assert.equal(
+    (
+      await request({ action: "login", email: "other" + email, password: pw })
     ).status(),
     200,
   );
