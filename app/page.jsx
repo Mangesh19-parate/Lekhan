@@ -19,11 +19,13 @@ function Brand() {
   );
 }
 function Login({ home }) {
-  const [join, set] = useState(false),
+  const [created, success] = useState(false),
+    [join, set] = useState(false),
     [error, msg] = useState("");
   const {
     register,
     handleSubmit,
+    reset,
     formState: { isSubmitting },
   } = useForm({ shouldUnregister: true });
   return (
@@ -57,7 +59,20 @@ function Login({ home }) {
           try {
             if (join && data.confirm !== data.password)
               throw Error("Passwords must match.");
-            await call(join ? "register" : "login", data);
+            msg("");
+            success(false);
+            if (join) {
+              await call("register", {
+                email: data.email,
+                password: data.password,
+                name: data.name,
+              });
+              reset({ email: data.email, password: "", name: "", confirm: "" });
+              set(false);
+              success(true);
+              return;
+            }
+            await call("login", { email: data.email, password: data.password });
             await home();
           } catch (e) {
             msg(e.message);
@@ -102,6 +117,9 @@ function Login({ home }) {
             <input type="password" required {...register("confirm")} />
           </label>
         )}
+        {created && (
+          <p role="status">Account created. Please sign in to continue.</p>
+        )}
         <p role="alert">{error}</p>
         <button className="primary w-full" disabled={isSubmitting}>
           {join ? "Create account" : "Sign in"} →
@@ -110,6 +128,7 @@ function Login({ home }) {
           type="button"
           className="link w-full"
           onClick={() => {
+            success(false);
             set(!join);
             msg("");
           }}
@@ -363,6 +382,9 @@ export default function Page() {
                   {x}
                 </button>
               ))}
+              <button onClick={() => window.location.assign("/aadhaar-print")}>
+                Aadhaar Print Studio
+              </button>
             </nav>
           )}
           <div className="flex items-center gap-3">
@@ -372,6 +394,11 @@ export default function Page() {
                 exit() &&
                 run(async () => {
                   await call("logout");
+                  if (window.BroadcastChannel) {
+                    const ch = new BroadcastChannel("lekhan-session");
+                    ch.postMessage("logout");
+                    ch.close();
+                  }
                   U(null);
                   A(null);
                   V({});
