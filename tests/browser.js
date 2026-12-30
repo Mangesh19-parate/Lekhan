@@ -1,3 +1,5 @@
+import { cases } from "./company-data.js";
+import { formats } from "../lib/company.js";
 import { chromium } from "playwright";
 import { sample } from "./data.js";
 import catalog from "../lib/catalog.json" with { type: "json" };
@@ -64,9 +66,10 @@ try {
   assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
   await p.setViewportSize({ width: 1280, height: 850 });
   const order = [4, ...catalog.map((_, i) => i).filter((i) => i !== 4)];
-  for (const i of order) {
-    const t = catalog[i],
-      v = sample(t, i),
+  for (const i of [...cases, ...order]) {
+    const preset = typeof i === "object";
+    const t = preset ? i.t : catalog[i],
+      v = preset ? i.v : sample(t, i),
       demo = i === 4,
       card = p.locator('[data-id="' + t.id + '"]');
     if (demo) {
@@ -75,6 +78,8 @@ try {
     }
     await card.click();
     await btn("Save draft").waitFor();
+    if (formats[t.id])
+      await p.getByLabel("Company format").selectOption(v.format || "");
     if (demo) {
       await click("Review entries →");
       await p.locator(".notice").waitFor();
@@ -91,7 +96,7 @@ try {
     }
     const entries = {};
     for (const [k, x] of Object.entries(v)) {
-      if (k === "office_due") continue;
+      if (k === "office_due" || k === "format") continue;
       if (Array.isArray(x))
         x.forEach((r, j) =>
           Object.entries(r).forEach(
@@ -116,6 +121,21 @@ try {
         if (input.value !== val) throw Error("Value mismatch " + k);
       }
     }, entries);
+    if (preset && i.name === "rl125") {
+      await fill("draftName", "RL office test");
+      await click("Save draft");
+      await p.getByText("Draft saved", { exact: true }).waitFor();
+      await click("← Workspace");
+      await click("Drafts");
+      await p
+        .locator(".record")
+        .filter({ hasText: preset ? "RL office test" : "Plot 55 · Nagpur" })
+        .getByRole("button", { name: "Resume", exact: true })
+        .click();
+      await p.locator('[name="permit"]').waitFor();
+      assert.equal(await p.getByLabel("Company format").inputValue(), "rl");
+      assert.equal(await p.locator('[name="permit"]').inputValue(), v.permit);
+    }
     if (demo) {
       await p.locator("#Parties").evaluate((e) => e.scrollIntoView());
       await snap("06-parties");
@@ -127,7 +147,11 @@ try {
       await click("← Workspace");
       await click("Drafts");
       await snap("09-drafts");
-      await click("Resume");
+      await p
+        .locator(".record")
+        .filter({ hasText: preset ? "RL office test" : "Plot 55 · Nagpur" })
+        .getByRole("button", { name: "Resume", exact: true })
+        .click();
       await p.locator('[name="office__place"]').waitFor();
       assert.equal(
         await p.locator('[name="office__place"]').inputValue(),
@@ -136,6 +160,7 @@ try {
     }
     await click("Review entries →");
     await btn("Generate DOCX →").waitFor();
+    if (preset) await p.getByText("कार्यालयाचा मजकूर", { exact: true }).waitFor();
     if (demo) await snap("10-review");
     await click("Generate DOCX →");
     await btn("Download DOCX ↓").waitFor();
@@ -144,7 +169,7 @@ try {
       p.waitForEvent("download"),
       click("Download DOCX ↓"),
     ]);
-    const file = dir + "/" + t.id + ".docx";
+    const file = dir + "/" + (preset ? i.name : t.id) + ".docx";
     await dl.saveAs(file);
     const b = fs.readFileSync(file),
       xml = new PizZip(b).file("word/document.xml").asText();
@@ -187,20 +212,32 @@ try {
       }
     }
     report.push(
-      [t.id, t.lang, "PASS", "PASS", "PASS", "PASS", "PASS", b.length].join(
-        ",",
-      ),
+      [
+        preset ? i.name : t.id,
+        t.lang,
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        b.length,
+      ].join(","),
     );
     fs.writeFileSync(dir + "/browser.csv", report.join("\n"));
     console.log(report.length - 1, t.id);
     await click("← Workspace");
     await btn("History").waitFor();
+    if (preset) await click("Templates");
     if (demo) {
       await click("History");
       await snap("12-history");
       const [again] = await Promise.all([
         p.waitForEvent("download"),
-        click("Download"),
+        p
+          .locator(".record")
+          .filter({ hasText: "Plot 55 · Nagpur" })
+          .getByRole("button", { name: "Download", exact: true })
+          .click(),
       ]);
       assert(b.equals(fs.readFileSync(await again.path())));
       await click("Templates");
@@ -208,7 +245,7 @@ try {
     }
   }
   await click("History");
-  assert.equal(await p.locator(".record").count(), 75);
+  assert.equal(await p.locator(".record").count(), 75 + cases.length);
   await snap("13-complete");
   const records = (
     await (

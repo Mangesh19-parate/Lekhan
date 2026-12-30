@@ -1,4 +1,5 @@
 "use client";
+import { formats, resolve, companyText } from "../lib/company.js";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { keyOf, parts, groups, check, mapped, languages } from "../lib/forms";
@@ -269,14 +270,23 @@ export default function Page() {
       B(false);
     }
   }
-  function start(t, r) {
+  function start(base, r, profile = r?.values?.format) {
+    const t = resolve(base, profile);
+    if (!t) {
+      E("Unknown format");
+      return;
+    }
     P("");
 
     const values = {};
     for (const f of t.fields)
       if (parts[f.type]) values[keyOf(f.key)] = f.required ? [{}] : [];
-    A(t);
-    V(r?.values || values);
+    A(
+      formats[t.id] && !r && profile === undefined
+        ? { ...t, choosing: true }
+        : t,
+    );
+    V(r?.values || (profile ? { ...values, format: profile } : values));
     K(r?.legacy ?? true);
     N(r?.name || "");
     D(r?.draft ? r._id : null);
@@ -301,6 +311,10 @@ export default function Page() {
     E("");
   }
   function submit(action) {
+    if (t.choosing) {
+      E("कार्यालयाचा नमुना निवडा");
+      return;
+    }
     const error = check(t, v, action === "save");
     if (error) {
       E(error);
@@ -602,6 +616,7 @@ export default function Page() {
                   ))}
                 </section>
                 <section>
+                  {t.profile && <CompanyReview v={v} />}
                   <h3>Review entries</h3>
                   <p>Page layout is available in the downloaded Word file.</p>
                   {t.fields.map((f) => (
@@ -612,7 +627,9 @@ export default function Page() {
                           ? v.payment_rows
                               .map((r) => Object.values(r).join(" · "))
                               .join("\n")
-                          : data[keyOf(f.key)] || "—"}
+                          : f.key === "format"
+                            ? formats[t.id][t.profile]
+                            : data[keyOf(f.key)] || "—"}
                       </span>
                     </div>
                   ))}
@@ -621,7 +638,47 @@ export default function Page() {
             ) : (
               <>
                 <section>
-                  {!dirty && !draft && !name && (
+                  {formats[t.id] && (
+                    <label>
+                      कार्यालयाचा नमुना
+                      <select
+                        aria-label="Company format"
+                        value={t.choosing ? "choose" : t.profile || ""}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          if (
+                            (dirty || draft || name) &&
+                            !confirm(
+                              "Start a fresh form? Save edits first. Existing saved drafts will stay unchanged.",
+                            )
+                          )
+                            return;
+                          start(
+                            user.catalog.find((x) => x.id === t.id),
+                            null,
+                            id,
+                          );
+                        }}
+                      >
+                        <option value="choose" disabled>
+                          नमुना निवडा
+                        </option>
+                        {Object.entries(formats[t.id]).map(([key, val]) => (
+                          <option key={key} value={key}>
+                            {val}
+                          </option>
+                        ))}
+                        <option value="">स्वतंत्र मजकूर · V3</option>
+                      </select>
+                    </label>
+                  )}
+                  {formats[t.id] && !t.profile && (
+                    <p>
+                      कंपनीच्या मजकुरासाठी वरील नमुना निवडा. स्वतंत्र मजकुरात कंपनीच्या
+                      अटी लागू होत नाहीत.
+                    </p>
+                  )}
+                  {!t.choosing && !t.profile && !dirty && !draft && !name && (
                     <button
                       className="link"
                       onClick={async () => {
@@ -684,24 +741,25 @@ export default function Page() {
                     when needed.
                   </p>
                 </section>
-                {groups.map((group) => {
-                  const fields = t.fields.filter((f) => f.group === group);
-                  return fields.length ? (
-                    <section key={group} id={group}>
-                      <h3>{group}</h3>
-                      <div className="fields">
-                        {fields.map((f) => (
-                          <Field
-                            key={f.key}
-                            f={f}
-                            value={v[keyOf(f.key)]}
-                            update={(x) => update(keyOf(f.key), x)}
-                          />
-                        ))}
-                      </div>
-                    </section>
-                  ) : null;
-                })}
+                {!t.choosing &&
+                  groups.map((group) => {
+                    const fields = t.fields.filter((f) => f.group === group);
+                    return fields.length ? (
+                      <section key={group} id={group}>
+                        <h3>{group}</h3>
+                        <div className="fields">
+                          {fields.map((f) => (
+                            <Field
+                              key={f.key}
+                              f={f}
+                              value={v[keyOf(f.key)]}
+                              update={(x) => update(keyOf(f.key), x)}
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    ) : null;
+                  })}
               </>
             )}
             {!result && (
@@ -732,6 +790,41 @@ export default function Page() {
           </div>
         )}
       </main>
+    </>
+  );
+}
+
+function CompanyReview({ v }) {
+  const c = companyText(v);
+  return (
+    <>
+      <h3>कार्यालयाचा मजकूर</h3>
+      {[
+        c.opening,
+        c.receipt,
+        c.description,
+        v.share,
+        c.edge,
+        ...["पूर्वेस", "पश्चिमेस", "उत्तरेस", "दक्षिणेस"].map(
+          (label, i) =>
+            label + " :– " + v[["east", "west", "north", "south"][i]],
+        ),
+        ...c.tail,
+        c.closing,
+      ]
+        .filter(Boolean)
+        .map((x, i) => (
+          <p
+            key={i}
+            style={{
+              whiteSpace: "pre-line",
+              fontSize: "1rem",
+              color: "inherit",
+            }}
+          >
+            {x}
+          </p>
+        ))}
     </>
   );
 }

@@ -126,7 +126,7 @@
 .legalPaper {
   width: 100%;
   max-width: 34dvh;
-  aspect-ratio: 612/1008;
+  aspect-ratio: 215/360;
   background: white;
   position: relative;
   margin: 0 auto 12px;
@@ -168,7 +168,7 @@
 }
 @media print {
   @page {
-    size: 8.5in 14in;
+    size: 215mm 360mm;
     margin: 0;
   }
   body:has(.studio) {
@@ -199,8 +199,8 @@
   }
   .studio .legalPaper {
     max-width: none;
-    width: 8.5in;
-    height: 14in;
+    width: 215mm;
+    height: 360mm;
     margin: 0;
     break-after: page;
     break-inside: avoid;

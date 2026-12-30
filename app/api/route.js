@@ -4,6 +4,7 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { resolve } from "../../lib/company.js";
 import catalog from "../../lib/catalog.json";
 import { generate } from "../../lib/doc.js";
 import { check } from "../../lib/forms.js";
@@ -158,7 +159,10 @@ export async function POST(req) {
         },
       });
     }
-    const t = catalog.find((t) => t.id === body.template);
+    const t = resolve(
+      catalog.find((t) => t.id === body.template),
+      values?.format,
+    );
     if (!t || !["save", "generate"].includes(action))
       return fail("Unknown document");
     const error = check(t, values, action === "save");

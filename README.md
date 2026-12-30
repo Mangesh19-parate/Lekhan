@@ -1,14 +1,33 @@
-# Lekhan V3 · Sign-in and Aadhaar Print Studio
+# Lekhan V4 · Marathi office formats and 215 × 360 mm paper
 
-This is a complete source ZIP based on Lekhan-V2-NextJS.zip. Existing template files are unchanged. Preserve your environment settings and any edits made since V2. No database reset is needed.
+Based on Lekhan-V3-NextJS.zip. Keep your own environment settings and merge any changes made since that ZIP. No database reset or additional dependencies are needed.
 
-## What changed
+## New batch
 
+Search by the exact template ID below. Select कार्यालयाचा नमुना before entering details. Saved V3 forms retain their previous field set. To change the format, save the current draft first and start a fresh form. Old downloaded or archived DOCX files remain unchanged.
+
+| Template | Reference | What to check |
+| --- | --- | --- |
+| sale_deed_plot_mr | खरसोली plots 35 and 46 | Differentiate the order survey number from the plot survey number. Enter final group number, order reference and date. |
+| sale_deed_plot_mr | सुरगांव 142 | Separate village layout, non-agricultural order and clauses. |
+| sale_deed_plot_mr | खरबी संस्था 06 | Separate original and regularised areas. The closing identifies a secretary. |
+| sale_deed_plot_mr | खरबी आर.एल. 125 | Firm, regularisation letter date and permit. The closing identifies a chairperson. |
+| agreement_to_sell_plot_mr | नारा 55 | Enter the title or layout text between the first khasra number and plot number. Confirm the balance wording against payments. |
+| release_deed_mr | भांडेवाडी 133 | Without consideration only. Enter the family history, construction and corporation house number. |
+| sale_deed_agricultural_mr | उमरेड | Supply the transaction history, payment narrative and portion sold. Confirm the entire farm schedule and declarations. |
+
+In the new formats, leaving the optional office text empty uses the selected reference's clauses. To replace these, enter the entire text after the four boundaries, including the share sentence and all terms up to the closing. Use one paragraph per line. Review shows the selected narrative before generation. The signature closing is separate. Check every statement, authority, amount, place, date, spelling and fixed role for the actual transaction. Review scans against the original before signing. Supplied scans were transcribed and encoding and spacing were normalised. Samples are illustrative, with dummy parties, payment details and order identifiers. The two Hindi references were outside this Marathi revision.
+
+The independent V3 option retains its old composer. It does not load the new office wording. The original 75 entries are retained. Word exports and both Aadhaar layouts use custom 215 × 360 mm paper. Select this size explicitly on the printer at 100%. Standard US Legal is shorter. Test with the actual paper tray. Word pagination depends on fonts and the amount of entered text.
+
+For Vercel retain MONGODB_URI and set COOKIE_SECURE=true. Build via npm run build. Verify against a private preview database first. Local LibreOffice preview needs a machine with the application and font installed. Vercel users can download DOCX and use Word for print review. Aadhaar PDF export runs in the browser.
+
+## Retained V3 features
 1. Register creates the account and returns HTTP 201. It clears a previous session in the same browser and does not issue a session. Enter your password on the sign-in screen. Successful login issues the session. Email verification is outside this change.
 2. Use the new dashboard button **Aadhaar Print Studio** or open /aadhaar-print after signing in. Direct signed-out access redirects to sign-in.
 3. Choose four front/back pairs or two pairs above two letters. Use a separate slot for each side. For two sides on a single scan, select the same file twice and crop each part. For a PDF select the page you need. Enter the local PDF password if prompted. Rotate, crop or keep the full image and approve with Use scan. Review sensitive text and QR codes manually. The app does not verify ownership or match identities.
 4. Up and down arrows move the person, including both sides, between compatible slots. A filled page opens another blank page automatically. Empty pages are omitted, blank positions stay blank and a missing side blocks export. Switching layouts requires confirmation if it removes positions 3 and 4. Review and check the consent box before Print or Download PDF.
-5. Select Legal paper, 8.5 × 14 in, portrait, actual size, no browser headers or extra margins. Verify a single physical test sheet and its codes before printing a batch. If your browser changes the scale use Download PDF and print that PDF at actual size.
+5. Select custom paper, 215 × 360 mm, portrait, actual size, no browser headers or extra margins. Verify a single physical test sheet and its codes before printing a batch. If your browser changes the scale use Download PDF and print that PDF at actual size.
 
 ## Privacy and limits
 
@@ -49,7 +68,7 @@ npm.cmd start -- -H 127.0.0.1
 
 ## See the reference layouts
 
-Search for agreement_to_sell_plot_mr, release_deed_mr or general_poa_en. Open a new form and click **Load fictional example** before typing. Review the terms and the values, generate the document and open Preview PDF or Download DOCX. The example action is available on all 75 blank forms. Do not sign, submit or use example terms in a transaction. Start a new blank form for real data. Never put real identity data into source files.
+Search for agreement_to_sell_plot_mr, release_deed_mr or general_poa_en. Open a new form, choose the independent V3 option if prompted and click **Load fictional example** before typing. Review the terms and the values, generate the document and open Preview PDF or Download DOCX. The example action is available on all 75 blank forms. Do not sign, submit or use example terms in a transaction. Start a new blank form for real data. Never put real identity data into source files.
 
 The Marathi plot fixture uses the reference valuation, consideration, 13 instalments and outstanding balance. Its last instalment has an empty date, printed as a dash. The release fixture has two releasors and five releasees. The English GPA fixture has 27 numbered powers, including sensitive financial and delegation terms for visual testing only. A new blank form grants no preset list. Enter each intended power on its own line and check the authority selections against the wording. Free text is not checked for legal contradictions. A closing paragraph override can use [DATE] and [PLACE].
 
@@ -69,6 +88,7 @@ Use an isolated MongoDB database. Browser tests create test accounts and generat
 
 ~~~powershell
 node tests/check.js
+node tests/company.js
 node tests/coverage.js
 npx.cmd playwright install chromium
 $env:BASE="http://127.0.0.1:3000"
@@ -78,4 +98,4 @@ $env:PREVIEW="1"
 node tests/browser.js
 ~~~
 
-The browser test uses Chromium with programmatic form input events and real downloads. It checks all 75 forms and a representative save/resume, preview and history flow. The field-change test mutates one input at a time and checks XML differences. That test checks wiring and cannot certify legal accuracy.
+The browser test uses Chromium with programmatic form input events and real downloads. It checks all 75 forms, eight additional Marathi cases and a representative save/resume, preview and history flow. The field-change test mutates one input at a time and checks XML differences. That test checks wiring and cannot certify legal accuracy.

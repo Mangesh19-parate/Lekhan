@@ -465,7 +465,7 @@ export default function Studio({ expires }) {
         <small>WORKSPACE / PRIVATE PRINTING</small>
         <h1>Aadhaar Print Studio</h1>
         <p>
-          Legal paper · 8.5 × 14 in · up to four people per page. Scans stay in
+          Custom paper · 215 × 360 mm · up to four people per page. Scans stay in
           this tab. Leaving clears them.
         </p>
         <div className="bar tools">
@@ -649,7 +649,7 @@ export default function Studio({ expires }) {
               <p role="alert">Add the missing front or back for each person.</p>
             ) : (
               <p>
-                Choose Legal, portrait, 100% scale, no margins or browser
+                Choose custom 215 × 360 mm, portrait, 100% scale, no margins or browser
                 headers. Check QR readability before sharing.
               </p>
             )}

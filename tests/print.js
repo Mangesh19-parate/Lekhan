@@ -77,7 +77,7 @@ async function download(name, count) {
   );
   assert.equal(doc.getPageCount(), count);
   for (const page of doc.getPages())
-    assert.deepEqual(page.getSize(), { width: 612, height: 1008 });
+    assert(Math.abs(page.getWidth()*25.4/72-215)<0.01 && Math.abs(page.getHeight()*25.4/72-360)<0.01);
   console.log("PASS", name, count, "Legal sheet(s)");
 }
 try {
