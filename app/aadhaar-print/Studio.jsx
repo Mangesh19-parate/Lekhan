@@ -2,6 +2,8 @@
 import { useRef, useEffect, useState } from "react";
 import Cropper from "react-easy-crop";
 import {
+  PEOPLE,
+  PAIRS_BEFORE_LETTERS,
   blank,
   boxes,
   fit,
@@ -363,7 +365,7 @@ export default function Studio({ expires }) {
   function swap(a, b) {
     const rows = pages.flat();
     [rows[a], rows[b]] = [rows[b], rows[a]];
-    change(pages.map((_, j) => rows.slice(j * 4, j * 4 + 4)));
+    change(pages.map((_, j) => rows.slice(j * PEOPLE, (j + 1) * PEOPLE)));
   }
   function update(j, i, side, img) {
     const old = pages[j][i][side],
@@ -465,12 +467,12 @@ export default function Studio({ expires }) {
         <small>WORKSPACE / PRIVATE PRINTING</small>
         <h1>Aadhaar Print Studio</h1>
         <p>
-          Custom paper · 215 × 360 mm · up to four people per page. Scans stay in
-          this tab. Leaving clears them.
+          Custom paper · 215 × 360 mm · up to five people per page. Scans stay
+          in this tab. Leaving clears them.
         </p>
         <div className="bar tools">
           <div>
-            {["Four front / back pairs", "Two pairs + two letters"].map(
+            {["Five front / back pairs", "Three pairs + two letters"].map(
               (x, i) => (
                 <button
                   key={x}
@@ -480,15 +482,25 @@ export default function Studio({ expires }) {
                     if (mixed === !!i) return;
                     if (
                       pages.some((p) =>
-                        p.slice(2).some((r) => Object.keys(r).length),
+                        p
+                          .slice(PAIRS_BEFORE_LETTERS)
+                          .some((r) => Object.keys(r).length),
                       ) &&
                       !confirm(
-                        "Changing layout removes positions 3 and 4 on each page. Continue?",
+                        "Changing layout removes positions 4 and 5 on each page. Continue?",
                       )
                     )
                       return;
-                    pages.forEach((p) => each([p.slice(2)], dropURL));
-                    change(pages.map((p) => [p[0], p[1], {}, {}]));
+                    pages.forEach((p) =>
+                      each([p.slice(PAIRS_BEFORE_LETTERS)], dropURL),
+                    );
+                    change(
+                      pages.map((p) => [
+                        ...p.slice(0, PAIRS_BEFORE_LETTERS),
+                        {},
+                        {},
+                      ]),
+                    );
                     M(!!i);
                   }}
                 >
@@ -526,11 +538,16 @@ export default function Studio({ expires }) {
                   )}
                 </div>
                 {page.map((r, i) => {
-                  const pos = j * 4 + i,
+                  const pos = j * PEOPLE + i,
                     order = pages
                       .flat()
                       .map((_, n) => n)
-                      .filter((n) => !mixed || n % 4 < 2 === i < 2),
+                      .filter(
+                        (n) =>
+                          !mixed ||
+                          n % PEOPLE < PAIRS_BEFORE_LETTERS ===
+                            i < PAIRS_BEFORE_LETTERS,
+                      ),
                     idx = order.indexOf(pos);
                   return (
                     <div className="personRow" key={i}>
@@ -649,8 +666,8 @@ export default function Studio({ expires }) {
               <p role="alert">Add the missing front or back for each person.</p>
             ) : (
               <p>
-                Choose custom 215 × 360 mm, portrait, 100% scale, no margins or browser
-                headers. Check QR readability before sharing.
+                Choose custom 215 × 360 mm, portrait, 100% scale, no margins or
+                browser headers. Check QR readability before sharing.
               </p>
             )}
             <label className="approval">

@@ -77,7 +77,10 @@ async function download(name, count) {
   );
   assert.equal(doc.getPageCount(), count);
   for (const page of doc.getPages())
-    assert(Math.abs(page.getWidth()*25.4/72-215)<0.01 && Math.abs(page.getHeight()*25.4/72-360)<0.01);
+    assert(
+      Math.abs((page.getWidth() * 25.4) / 72 - 215) < 0.01 &&
+        Math.abs((page.getHeight() * 25.4) / 72 - 360) < 0.01,
+    );
   console.log("PASS", name, count, "Legal sheet(s)");
 }
 try {
@@ -147,19 +150,29 @@ try {
     .waitFor({ state: "attached" });
   await card(5, "Front");
   await card(5, "Back");
-  await download("Five", 2);
+  await download("Five", 1);
+  assert.equal(await p.locator(".legalPaper img").count(), 10);
+  await snap("five");
   await p.pdf({
     path: dir + "/Print.pdf",
     preferCSSPageSize: true,
     printBackground: true,
   });
+  const printed = await PDFDocument.load(fs.readFileSync(dir + "/Print.pdf"));
+  assert.equal(printed.getPageCount(), 1);
+  await card(6, "Front");
+  assert(await btn("Download PDF").isDisabled());
+  await card(6, "Back");
+  await click("Move person 6 up");
+  await click("Move person 5 down");
+  await download("Six", 2);
   p.on("dialog", (d) => d.accept());
-  await click("Two pairs + two letters");
+  await click("Three pairs + two letters");
   await btn("Remove page").last().click();
-  for (const i of [3, 4]) {
+  for (const i of [4, 5]) {
     await scan(i, "Letter", "tests/fixtures/locked.pdf");
     const pwd = p.getByLabel("PDF password");
-    if (i === 3) {
+    if (i === 4) {
       await pwd.fill("bad");
       await click("Unlock PDF");
       await p.getByText(/Incorrect PDF password/).waitFor();
@@ -167,7 +180,7 @@ try {
     await pwd.fill("demo");
     await click("Unlock PDF");
     await btn("Use scan").waitFor();
-    if (i === 4) {
+    if (i === 5) {
       await click("Next");
       await p.getByText("Page 2 of 2", { exact: false }).waitFor();
     }

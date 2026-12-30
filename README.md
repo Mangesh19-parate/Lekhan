@@ -1,6 +1,6 @@
-# Lekhan V4 · Marathi office formats and 215 × 360 mm paper
+# Lekhan V5 · Five Aadhaar copies per 215 × 360 mm page
 
-Based on Lekhan-V3-NextJS.zip. Keep your own environment settings and merge any changes made since that ZIP. No database reset or additional dependencies are needed.
+Based on Lekhan-V4-NextJS.zip. Keep your own environment settings and merge any changes made since that ZIP. No database reset or additional dependencies are needed.
 
 ## New batch
 
@@ -22,10 +22,12 @@ The independent V3 option retains its old composer. It does not load the new off
 
 For Vercel retain MONGODB_URI and set COOKIE_SECURE=true. Build via npm run build. Verify against a private preview database first. Local LibreOffice preview needs a machine with the application and font installed. Vercel users can download DOCX and use Word for print review. Aadhaar PDF export runs in the browser.
 
-## Retained V3 features
+## Sign-in and Aadhaar Print Studio
+
+A complete fifth person stays on page one. The sixth starts page two. Changing layouts keeps the first three pairs on each page and asks before clearing occupied positions four and five. For precise sizing use Download PDF and print at actual size on 215 × 360 mm stock.
 1. Register creates the account and returns HTTP 201. It clears a previous session in the same browser and does not issue a session. Enter your password on the sign-in screen. Successful login issues the session. Email verification is outside this change.
 2. Use the new dashboard button **Aadhaar Print Studio** or open /aadhaar-print after signing in. Direct signed-out access redirects to sign-in.
-3. Choose four front/back pairs or two pairs above two letters. Use a separate slot for each side. For two sides on a single scan, select the same file twice and crop each part. For a PDF select the page you need. Enter the local PDF password if prompted. Rotate, crop or keep the full image and approve with Use scan. Review sensitive text and QR codes manually. The app does not verify ownership or match identities.
+3. Choose five front/back pairs or three pairs above two letters. Use a separate slot for each side. For two sides on a single scan, select the same file twice and crop each part. For a PDF select the page you need. Enter the local PDF password if prompted. Rotate, crop or keep the full image and approve with Use scan. Review sensitive text and QR codes manually. The app does not verify ownership or match identities.
 4. Up and down arrows move the person, including both sides, between compatible slots. A filled page opens another blank page automatically. Empty pages are omitted, blank positions stay blank and a missing side blocks export. Switching layouts requires confirmation if it removes positions 3 and 4. Review and check the consent box before Print or Download PDF.
 5. Select custom paper, 215 × 360 mm, portrait, actual size, no browser headers or extra margins. Verify a single physical test sheet and its codes before printing a batch. If your browser changes the scale use Download PDF and print that PDF at actual size.
 
