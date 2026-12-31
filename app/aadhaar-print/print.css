@@ -216,3 +216,11 @@
     font-size: 13pt;
   }
 }
+.scanDialog {overflow:auto}
+.scanDialog .cropStage{height:clamp(155px,30dvh,360px)}
+.scanControls,.scanSettings {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.scanControls button,.scanDialog .bar button{padding:8px 12px;font-size:14px}
+.scanControls [aria-pressed=true]{color:white;background:#143c30}
+.scanSettings label {flex:1;min-width:120px;font-size:13px}
+.scanSettings input {accent-color:#143c30;width:100%;padding:0;margin:6px 0}
+.scanDialog .bar{flex-wrap:wrap}

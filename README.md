@@ -1,6 +1,23 @@
-# Lekhan V5 · Five Aadhaar copies per 215 × 360 mm page
+# Lekhan V6 · Scan adjustments and document formatting
 
-Based on Lekhan-V4-NextJS.zip. Keep your own environment settings and merge any changes made since that ZIP. No database reset or additional dependencies are needed.
+Based on Lekhan-V5-NextJS.zip. Preserve your Vercel environment settings and merge any private edits separately. No package or database migration is needed.
+
+## Scan a card
+
+1. Open Aadhaar Print Studio, then select a front, back or letter. Fit full image keeps all edges and resets cropping. Use Crop to card, zoom and drag when the photo includes a desk or extra background.
+2. Original removes tone and sharpness adjustments. Clean scan keeps colour. Text B&W uses grayscale for text. Adjust brightness, contrast and sharpness while viewing the preview. Reset settings also resets crop and resolution. Rotate is a separate action.
+3. Choose 1× or 2×. The longer side is limited to 3200 pixels. Upscaling enlarges existing pixels and cannot reconstruct missing letters or a damaged QR code. Check the QR and text, then select Use scan. If an edit is already saved, reselect the original file to recover cropped pixels. Repeated edits re-encode the current copy.
+4. Up to five pairs fit on 215 × 360 mm. Scans and processing stay in the browser. Download the PDF for precise printing. No identity validation or OCR is performed.
+
+## Documents
+
+- Enter each witness's name and address separately. Use Add witness where the form allows multiple witnesses. Older combined entries split at the first comma or line break within a single witness. Check old free-text entries before exporting. In the previous multi-witness format each line is a separate person.
+- Party details use mobile, PAN and Aadhaar in order, omitting blanks. Marathi and Hindi Word body text and data use 17 pt, with separate title styling. English body text uses the template body size. Font shapes, bold text and paragraph spacing still affect perceived size. Check new page breaks in Word.
+- For Hindi or Marathi select Kruti Dev 010. Type Unicode or Roman spellings. Review entries offers local phonetic suggestions for names, addresses and other descriptive text. Correct suggestions before checking the spelling confirmation box. Keep original retains the exact Latin text where necessary. The confirmed text becomes part of the generated record. To save a corrected draft, confirm, return to Edit entries and save.
+- This is a limited spelling aid. It cannot translate prose or read arbitrary old non-Unicode font encodings. Use Unicode input for Devanagari. PAN, mobile, Aadhaar, payment references, numbers and codes remain literal. Confirm the legal spelling against the source. Kruti Dev 010 must be installed in Word for legacy exports. English documents do not run through this spelling step.
+- Existing saved files are unchanged. Generate a fresh copy to use these changes.
+
+Run node tests/v6.js for spelling, layout and filter checks. See the repeat tests below for the full Chromium suite.
 
 ## New batch
 

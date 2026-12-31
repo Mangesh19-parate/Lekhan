@@ -1,3 +1,4 @@
+import { splitWitness } from "../lib/witness.js";
 import { cases } from "./company-data.js";
 import { formats } from "../lib/company.js";
 import { chromium } from "playwright";
@@ -94,9 +95,34 @@ try {
           .getByRole("button", { name: /Add person|Add payment/ })
           .click();
     }
+    const exercise = i.name === "kharsoli46" || t.id === "sale_deed_plot_hi";
+    const party = t.fields.find((f) => f.type === "party")?.key;
+    if (exercise) {
+      Object.assign(v[party][0], {
+        name: "Ravi Sharma",
+        occupation: "Business",
+        address: "Plot 12, Adarsh Nagar, Nagpur",
+        mobile: "98XXXXXX00",
+        PAN: "DEMOX0000X",
+      });
+      if (v.witnesses)
+        v.witnesses =
+          "Amit Joshi|House 11, Nagpur\nSunita Patil|Plot 32, Nagpur";
+      else v.witness_1 = "Amit Joshi|House 11, Nagpur";
+    }
     const entries = {};
     for (const [k, x] of Object.entries(v)) {
       if (k === "office_due" || k === "format") continue;
+      if (["witnesses", "witness_1", "witness_2"].includes(k)) {
+        const rows = k === "witnesses" ? x.split("\n") : [x];
+        for (const [idx, row] of rows.entries()) {
+          if (idx) await click("＋ Add witness");
+          const [label, addr] = splitWitness(row);
+          await fill(k + "." + idx + ".name", label);
+          await fill(k + "." + idx + ".address", addr);
+        }
+        continue;
+      }
       if (Array.isArray(x))
         x.forEach((r, j) =>
           Object.entries(r).forEach(
@@ -162,6 +188,19 @@ try {
     await btn("Generate DOCX →").waitFor();
     if (preset) await p.getByText("कार्यालयाचा मजकूर", { exact: true }).waitFor();
     if (demo) await snap("10-review");
+    if (exercise) {
+      const control = "convert." + party + ".0.name";
+      assert.equal(
+        await p.locator('[name="' + control + '"]').inputValue(),
+        "रवि शर्मा",
+      );
+      await fill(control, "रवी शर्मा");
+      await snap("spelling-" + t.lang);
+    }
+    if (await p.getByLabel("I checked the spellings").count()) {
+      assert(await btn("Generate DOCX →").isDisabled());
+      await p.getByLabel("I checked the spellings").check();
+    }
     await click("Generate DOCX →");
     await btn("Download DOCX ↓").waitFor();
     if (demo) await snap("11-ready");
@@ -180,6 +219,17 @@ try {
         !xml.includes("office__") &&
         !xml.includes("{{@"),
     );
+    if (exercise) {
+      const { toKruti } = await import("@kovapdf/krutidev-unicode");
+      assert(xml.includes(toKruti("रवी")) && !xml.includes("Ravi Sharma"));
+      assert(
+        xml.indexOf("98XXXXXX00") > 0 &&
+          xml.indexOf("98XXXXXX00") < xml.indexOf("DEMOX0000X"),
+      );
+      const paras = xml.match(/<w:p>.*?<\/w:p>/gs);
+      const idx = paras.findIndex((x) => x.includes(toKruti("अमित")));
+      assert(idx >= 0 && paras[idx + 1].includes("11"));
+    }
     if (t.id === "general_poa_en")
       assert(xml.includes(">27.</w:t>") && xml.includes("Aarav Example"));
     if (t.id === "release_deed_mr") assert(xml.includes("XXXX XXXX 0007"));

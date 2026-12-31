@@ -62,6 +62,14 @@ async function card(i, side) {
     mimeType: "image/" + ext,
     buffer: Buffer.from(image, "base64"),
   });
+  if (i === 5 && side === "Front") {
+    await click("Clean scan");
+    await p.getByLabel("Resolution", { exact: true }).selectOption("2");
+    await p.getByLabel("Crop mode").selectOption("1.586");
+    await click("Fit full image");
+    await snap("scanner");
+  }
+  if (i === 5 && side === "Back") await click("Text B&W");
   await click("Use scan");
   await p.locator("dialog").waitFor({ state: "detached" });
 }

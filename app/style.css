@@ -379,3 +379,9 @@ footer {
     padding: 12px;
   }
 }
+.scriptReview{margin-bottom:24px;background:var(--soft)}
+.scriptRow{padding:14px 0;border-bottom:1px solid #c8d7cc;overflow-wrap:anywhere}
+.scriptRow span{display:block;white-space:pre-line;font-weight:400;margin:5px 0}
+.scriptRow button{margin-right:14px}
+.scriptReview input[type=checkbox]{width:auto;accent-color:#164b39}
+.scriptReview>label{display:block;margin-top:18px}

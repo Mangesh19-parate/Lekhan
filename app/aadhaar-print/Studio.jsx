@@ -13,6 +13,8 @@ import {
   openPDF,
   pdfPage,
   raster,
+  original,
+  presets,
   rotate,
   W,
   H,
@@ -36,6 +38,9 @@ function Editor({ file, side, save, cancel }) {
     [page, N] = useState(1),
     [ratio, A] = useState(0),
     [crop, C] = useState({ x: 0, y: 0 }),
+    [settings, adjust] = useState(original),
+    [magnify, resize] = useState(1),
+    [proof, setProof] = useState(null),
     [zoom, Z] = useState(1);
   const pdf = useRef(),
     canvas = useRef(),
@@ -43,6 +48,36 @@ function Editor({ file, side, save, cancel }) {
     area = useRef(),
     alive = useRef(true),
     dialog = useRef();
+  function fitAll() {
+    C({ x: 0, y: 0 });
+    Z(1);
+    A(0);
+    area.current = null;
+  }
+  useEffect(() => {
+    if (!image || settings === original) {
+      setProof(null);
+      return;
+    }
+    let stopped = false,
+      preview;
+    const timer = setTimeout(async () => {
+      try {
+        preview = await raster(canvas.current, null, 1250, settings);
+        if (stopped) dropURL(preview);
+        else setProof({ image, preview });
+      } catch {
+        if (!stopped)
+          E("Could not preview. Choose Original or use a smaller image.");
+      }
+    }, 100);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      dropURL(preview);
+    };
+  }, [settings, image]);
+  const view = proof?.image === image ? proof.preview.url : image?.url;
   async function show(c) {
     if (!alive.current) return;
     const img = await raster(c, null, 1250);
@@ -178,11 +213,23 @@ function Editor({ file, side, save, cancel }) {
               </button>
             </div>
           )}
+          <div className="scanControls">
+            {Object.entries(presets).map(([key, values]) => (
+              <button
+                key={key}
+                aria-pressed={settings === values}
+                onClick={() => adjust(values)}
+              >
+                {key}
+              </button>
+            ))}
+            <button onClick={fitAll}>Fit full image</button>
+          </div>
           <div className="cropStage">
             {ratio ? (
               <Cropper
                 key={ratio}
-                image={image.url}
+                image={view}
                 crop={crop}
                 zoom={zoom}
                 aspect={ratio}
@@ -194,7 +241,7 @@ function Editor({ file, side, save, cancel }) {
                 maxZoom={6}
               />
             ) : (
-              <img src={image.url} alt="Full scan" />
+              <img src={view} alt="Full scan" />
             )}
           </div>
           <div className="bar">
@@ -233,6 +280,50 @@ function Editor({ file, side, save, cancel }) {
               />
             </label>
           )}
+          <div className="scanSettings">
+            {[
+              ["light", "Brightness", -30, 30],
+              ["contrast", "Contrast", -40, 60],
+              ["sharp", "Sharpness", 0, 100],
+            ].map(([key, label, min, max]) => (
+              <label key={key}>
+                {label} · {settings[key]}
+                <input
+                  aria-label={label}
+                  type="range"
+                  min={min}
+                  max={max}
+                  value={settings[key]}
+                  onChange={(e) =>
+                    adjust({ ...settings, [key]: +e.target.value })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+          <div className="bar">
+            <label>
+              Resolution
+              <select
+                aria-label="Resolution"
+                value={magnify}
+                onChange={(e) => resize(+e.target.value)}
+              >
+                <option value={1}>1× · Standard</option>
+                <option value={2}>2× · Upscale</option>
+              </select>
+            </label>
+            <button
+              onClick={() => {
+                fitAll();
+                adjust(original);
+                resize(1);
+              }}
+            >
+              Reset settings
+            </button>
+          </div>
+          <p>Up to 3200 px. Upscaling cannot recover missing detail.</p>
           <p>
             Check that the edges, text and QR code are visible. Each side must
             belong to the same person.
@@ -246,16 +337,25 @@ function Editor({ file, side, save, cancel }) {
                   E("Wait for the crop to load.");
                   return;
                 }
-                const scale = canvas.current.width / image.width;
+                const scaleX = canvas.current.width / image.width,
+                  scaleY = canvas.current.height / image.height;
                 const rect = ratio
                   ? Object.fromEntries(
                       Object.entries(area.current).map(([k, v]) => [
                         k,
-                        v * scale,
+                        v * (k === "x" || k === "width" ? scaleX : scaleY),
                       ]),
                     )
                   : null;
-                const img = await raster(canvas.current, rect);
+                const img = await raster(
+                  canvas.current,
+                  rect,
+                  3200,
+                  settings,
+                  magnify,
+                );
+                if (magnify > 1)
+                  img.sourceWidth = rect?.width || canvas.current.width;
                 if (alive.current) save(img);
                 else dropURL(img);
               })
@@ -617,10 +717,18 @@ export default function Studio({ expires }) {
                                     >
                                       Remove
                                     </button>
-                                    {fit(b, img).dpi < 200 && (
+                                    {(fit(b, img).dpi *
+                                      (img.sourceWidth || img.width)) /
+                                      img.width <
+                                      200 && (
                                       <p className="warn">
                                         Low resolution ·{" "}
-                                        {Math.floor(fit(b, img).dpi)} dpi
+                                        {Math.floor(
+                                          (fit(b, img).dpi *
+                                            (img.sourceWidth || img.width)) /
+                                            img.width,
+                                        )}{" "}
+                                        dpi
                                       </p>
                                     )}
                                   </>

@@ -1,4 +1,6 @@
 "use client";
+import { proposals, reviewed } from "../lib/script.js";
+import { splitWitness } from "../lib/witness.js";
 import { formats, resolve, companyText } from "../lib/company.js";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -144,6 +146,57 @@ function Field({ f, value, update }) {
   const k = keyOf(f.key),
     label = f.label + (f.required ? " *" : ""),
     rows = value || [];
+  if (["witnesses", "witness_1", "witness_2"].includes(k)) {
+    const multiple = k === "witnesses";
+    const people = (
+      multiple ? (value || "").split(/\r?\n/) : [value || ""]
+    ).map(splitWitness);
+    const commit = (rows) =>
+      update(
+        rows
+          .map(([name, address]) =>
+            name || address ? name + "|" + address : "",
+          )
+          .join("\n"),
+      );
+    return (
+      <fieldset className="wide" data-group={k}>
+        <legend>{label.split(" · ")[0]}</legend>
+        {people.map((pair, i) => (
+          <div key={i} className="person">
+            {["Witness name", "Address"].map((lab, j) => (
+              <label key={lab}>
+                {multiple ? i + 1 + ". " : ""}
+                {lab}
+                <input
+                  name={k + "." + i + "." + (j ? "address" : "name")}
+                  value={pair[j]}
+                  onChange={(e) => {
+                    const next = people.map((a) => a.slice());
+                    next[i][j] = e.target.value.replaceAll("|", " ");
+                    commit(next);
+                  }}
+                />
+              </label>
+            ))}
+            {multiple && people.length > 1 && (
+              <button onClick={() => commit(people.filter((_, n) => i !== n))}>
+                Remove witness
+              </button>
+            )}
+          </div>
+        ))}
+        {multiple && (
+          <button
+            className="link"
+            onClick={() => commit([...people, ["", ""]])}
+          >
+            ＋ Add witness
+          </button>
+        )}
+      </fieldset>
+    );
+  }
   if (parts[f.type])
     return (
       <fieldset className="wide" data-group={k}>
@@ -232,6 +285,8 @@ export default function Page() {
     [draft, D] = useState(),
     [name, N] = useState(""),
     [legacy, K] = useState(true),
+    [changes, setChanges] = useState([]),
+    [confirmed, confirmScript] = useState(false),
     [review, R] = useState(false),
     [busy, B] = useState(false),
     [error, E] = useState(""),
@@ -315,12 +370,19 @@ export default function Page() {
       E("कार्यालयाचा नमुना निवडा");
       return;
     }
-    const error = check(t, v, action === "save");
+    const entries = action === "generate" ? reviewed(v, changes) : v;
+    if (action === "generate" && changes.length && !confirmed) {
+      E("Confirm the spellings before export.");
+      return;
+    }
+    const error = check(t, entries, action === "save");
     if (error) {
       E(error);
       return;
     }
     if (action === "review") {
+      setChanges(legacy && t.lang !== "en" ? proposals(t, v) : []);
+      confirmScript(false);
       R(true);
       E("");
       scrollTo(0, 0);
@@ -330,7 +392,7 @@ export default function Page() {
       const { id } = await call(action, {
         id: draft,
         template: t.id,
-        values: v,
+        values: entries,
         name,
         legacy,
       });
@@ -375,7 +437,8 @@ export default function Page() {
         .includes(query.toLowerCase().trim()),
   );
   const records = user.records.filter((x) => x.draft === (tab === "Drafts"));
-  const data = t && review ? mapped(t, v) : {};
+  const proofValues = review ? reviewed(v, changes) : v;
+  const data = t && review ? mapped(t, proofValues) : {};
   const exit = () => !dirty || confirm("Discard unsaved edits?");
   return (
     <>
@@ -606,6 +669,63 @@ export default function Page() {
             ) : review ? (
               <>
                 <section>
+                  {changes.length > 0 && (
+                    <section className="scriptReview">
+                      <h3>देवनागरी · Check spelling</h3>
+                      <p>
+                        Review the phonetic suggestions before Kruti Dev 010
+                        export. Check names and addresses carefully. Use the
+                        original for codes or official English text. This does
+                        not translate English sentences. Confirm to keep these
+                        changes when returning to the form.
+                      </p>
+                      {changes.map(({ path, label, original, text }, i) => {
+                        const replace = (x) => {
+                          setChanges(
+                            changes.map((a, j) =>
+                              j === i ? { ...a, text: x } : a,
+                            ),
+                          );
+                          confirmScript(false);
+                          E("");
+                        };
+                        return (
+                          <div key={path.join(".")} className="scriptRow">
+                            <label>
+                              {label}
+                              <span>{original}</span>
+                              <textarea
+                                name={"convert." + path.join(".")}
+                                rows={text.length > 100 ? 4 : 2}
+                                value={text}
+                                onChange={(e) => replace(e.target.value)}
+                              />
+                            </label>
+                            <button
+                              className="link"
+                              onClick={() => replace(original)}
+                            >
+                              Keep original
+                            </button>
+                            <button
+                              className="link"
+                              onClick={() => replace(proposals(t, v)[i].text)}
+                            >
+                              Use suggestion
+                            </button>
+                          </div>
+                        );
+                      })}
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={confirmed}
+                          onChange={(e) => confirmScript(e.target.checked)}
+                        />{" "}
+                        I checked the spellings
+                      </label>
+                    </section>
+                  )}
                   <small>PARTIES & TRANSACTION · REVIEW</small>
                   <h2 className="text-center">{t.title}</h2>
                   {t.summary.map(([label, k]) => (
@@ -616,7 +736,7 @@ export default function Page() {
                   ))}
                 </section>
                 <section>
-                  {t.profile && <CompanyReview v={v} />}
+                  {t.profile && <CompanyReview v={proofValues} />}
                   <h3>Review entries</h3>
                   <p>Page layout is available in the downloaded Word file.</p>
                   {t.fields.map((f) => (
@@ -624,7 +744,7 @@ export default function Page() {
                       <b>{f.label}</b>
                       <span>
                         {f.type === "payments"
-                          ? v.payment_rows
+                          ? proofValues.payment_rows
                               .map((r) => Object.values(r).join(" · "))
                               .join("\n")
                           : f.key === "format"
@@ -726,7 +846,7 @@ export default function Page() {
                         }}
                       >
                         <option value="legacy">
-                          Kruti Dev 010 · requires installed font
+                          Kruti Dev 010 · review Roman spellings before export
                         </option>
                         <option value="unicode">
                           Unicode · compatibility copy
@@ -767,6 +887,10 @@ export default function Page() {
                 {review ? (
                   <button
                     onClick={() => {
+                      if (changes.length && confirmed) {
+                        V(proofValues);
+                        H(true);
+                      }
                       R(false);
                       scrollTo(0, 0);
                     }}
@@ -779,7 +903,9 @@ export default function Page() {
                   </button>
                 )}
                 <button
-                  disabled={busy}
+                  disabled={
+                    busy || (review && changes.length > 0 && !confirmed)
+                  }
                   className="primary"
                   onClick={() => submit(review ? "generate" : "review")}
                 >
