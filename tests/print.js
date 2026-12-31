@@ -84,6 +84,9 @@ async function download(name, count) {
     fs.readFileSync(dir + "/" + name + ".pdf"),
   );
   assert.equal(doc.getPageCount(), count);
+  for (const sheet of await p.locator(".legalPaper").all()) {
+    assert.equal((await sheet.innerText()).trim(), "");
+  }
   for (const page of doc.getPages())
     assert(
       Math.abs((page.getWidth() * 25.4) / 72 - 215) < 0.01 &&

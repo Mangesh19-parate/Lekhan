@@ -1,3 +1,7 @@
+# Lekhan V6.1 · Aadhaar print
+
+The print preview, direct print and downloaded PDF contain only the scans. Rows are centred at the same size as V6. Turn off browser headers and footers when printing.
+
 # Lekhan V6 · Scan adjustments and document formatting
 
 Based on Lekhan-V5-NextJS.zip. Preserve your Vercel environment settings and merge any private edits separately. No package or database migration is needed.

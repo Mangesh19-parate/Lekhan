@@ -132,16 +132,6 @@
   margin: 0 auto 12px;
   container-type: inline-size;
 }
-.sheetHeading {
-  position: absolute;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font: 700 2.12cqw Arial;
-  color: #111;
-  border-bottom: 1px solid #777;
-  white-space: pre;
-}
 .paperSlot {
   position: absolute;
   background: #f6f6f4;
@@ -211,9 +201,6 @@
   .studio .paperSlot {
     outline: none;
     background: white;
-  }
-  .studio .sheetHeading {
-    font-size: 13pt;
   }
 }
 .scanDialog {overflow:auto}

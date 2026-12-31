@@ -18,9 +18,6 @@ import {
   rotate,
   W,
   H,
-  head,
-  margin,
-  title,
 } from "../../lib/print";
 import "./print.css";
 const dropURL = (x) => {
@@ -369,20 +366,9 @@ function Editor({ file, side, save, cancel }) {
   );
 }
 const pc = (n, d) => (100 * n) / d + "%";
-function Sheet({ items, index, count }) {
+function Sheet({ items }) {
   return (
     <div className="legalPaper">
-      <div
-        className="sheetHeading"
-        style={{
-          top: pc(margin, H),
-          height: pc(head, H),
-          left: pc(margin, W),
-          right: pc(margin, W),
-        }}
-      >
-        {title} {index + 1} / {count}
-      </div>
       {items.map(({ x, y, width, height, img }, i) => (
         <div
           key={i}
@@ -762,12 +748,7 @@ export default function Studio({ expires }) {
             </div>
             <div className="previewScroll">
               {(has ? sheets : [slots]).map((items, i) => (
-                <Sheet
-                  key={i}
-                  items={items}
-                  index={i}
-                  count={sheets.length || 1}
-                />
+                <Sheet key={i} items={items} />
               ))}
             </div>
             {incomplete ? (
